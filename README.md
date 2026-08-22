@@ -34,7 +34,7 @@ The project is primarily intended for learning, experimentation, and understandi
 Clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Yamastio/psolver
 cd psolver
 ```
 
