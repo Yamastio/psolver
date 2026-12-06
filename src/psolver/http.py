@@ -31,18 +31,23 @@ class RawHTTPSConnection:
         self._socket: ssl.SSLSocket | None = None
 
     def connect(self) -> None:
+        if self._socket is not None:
+            raise RuntimeError("Connection is already established")
+        context = ssl.create_default_context()
+        context.set_alpn_protocols(["http/1.1"])
         raw_socket = socket.create_connection(
             (self.host, self.port),
             timeout=self.timeout,
         )
 
-        context = ssl.create_default_context()
-        context.set_alpn_protocols(["http/1.1"])
-
-        self._socket = context.wrap_socket(
-            raw_socket,
-            server_hostname=self.host,
-        )
+        try:
+            self._socket = context.wrap_socket(
+                raw_socket,
+                server_hostname=self.host,
+            )
+        except BaseException:
+            raw_socket.close()
+            raise
 
         self._socket.settimeout(self.timeout)
 
@@ -61,7 +66,7 @@ class RawHTTPSConnection:
         while True:
             try:
                 chunk = self._socket.recv(buffer_size)
-            except socket.timeout:
+            except TimeoutError:
                 break
 
             if not chunk:

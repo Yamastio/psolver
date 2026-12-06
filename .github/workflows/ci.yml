@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: uv sync --locked --python 3.14
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - run: uv build
+      - name: Smoke test installed wheel
+        run: |
+          uv venv /tmp/psolver-smoke --python 3.14
+          uv pip install --python /tmp/psolver-smoke/bin/python dist/*.whl
+          cd /tmp
+          /tmp/psolver-smoke/bin/psolver --version
+          /tmp/psolver-smoke/bin/python -m psolver list

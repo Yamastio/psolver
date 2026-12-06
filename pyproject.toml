@@ -1,8 +1,10 @@
 [project]
 name = "psolver"
 version = "0.1.0"
-description = "Add your description here"
+description = "A command-line toolkit for reproducible cybersecurity lab solutions"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Yamastio", email = "mikuchan312314@gmail.com" }
 ]
@@ -14,6 +16,25 @@ dependencies = [
 [project.scripts]
 psolver = "psolver.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/Yamastio/psolver"
+Repository = "https://github.com/Yamastio/psolver"
+Issues = "https://github.com/Yamastio/psolver/issues"
+
+[dependency-groups]
+dev = ["pytest>=9.0", "ruff>=0.14"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
 [build-system]
-requires = ["uv_build>=0.12.5,<0.13.0"]
+requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"

@@ -1,317 +1,103 @@
 # PSolver
 
-**PSolver** is a Python-based cybersecurity lab solver toolkit designed to automate and reproduce solutions for security labs from the command line.
+[![CI](https://github.com/Yamastio/psolver/actions/workflows/ci.yml/badge.svg)](https://github.com/Yamastio/psolver/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.14%2B-blue)
 
-The project is primarily intended for learning, experimentation, and understanding how web security vulnerabilities can be reproduced programmatically.
+A Python command-line toolkit for reproducible cybersecurity lab solutions.
+PSolver provides raw HTTP/TLS transport, a small explicit solver registry, and
+readable terminal output powered by Rich.
 
-> ⚠️ **Educational use only.**
->
-> Only use PSolver against intentionally vulnerable environments, CTFs, security labs, or systems where you have explicit authorization to test.
+**Status: alpha.** Currently includes one PortSwigger Web Security Academy solver.
+Use only with intentionally vulnerable labs or systems you are authorized to test.
 
----
+## Quick start
 
-## Features
-
-- CLI-based workflow
-- Automatic solver discovery through the CLI registry
-- Reproducible HTTP security lab exploits
-- Raw HTTP request handling
-- TLS connections
-- Rich terminal output
-- Extensible solver architecture
-
----
-
-## Requirements
-
-- Python `3.14+`
-- [uv](https://docs.astral.sh/uv/)
-
----
-
-## Installation
-
-Clone the repository:
+Requires Python **3.14+** and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/Yamastio/psolver
+git clone https://github.com/Yamastio/psolver.git
 cd psolver
-```
-
-Install the project and dependencies with `uv`:
-
-```bash
-uv sync
-```
-
-You can run PSolver directly through `uv`:
-
-```bash
+uv sync --locked
 uv run psolver --help
+uv run psolver list
 ```
 
----
+To install only runtime dependencies, use `uv sync --locked --no-dev`.
 
 ## Usage
 
-### Show help
-
-```bash
-uv run psolver --help
-```
-
-Output:
-
-```text
-usage: psolver [-h] {list,run} ...
-
-Cybersecurity Lab Solver Toolkit
-
-positional arguments:
-  {list,run}
-    list      List available lab solvers
-    run       Run a lab solver
-```
-
----
-
-### List available solvers
-
-Use:
-
-```bash
-uv run psolver list
-```
-
-Example:
-
-```text
-╭──────────────────────────────────────────────────────────────────────────╮
-│    PSOLVER                                                               │
-│    Cybersecurity Lab Solver Toolkit                                      │
-╰──────────────────────────────────────────────────────────────────────────╯
-
-                         Available Solvers
-┏━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Solver      ┃ Description                                                ┃
-┡━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ basic-cl-te │ HTTP request smuggling — basic CL.TE vulnerability         │
-└─────────────┴────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Running a Solver
-
-The general syntax is:
-
-```bash
-uv run psolver run <solver> --target <URL>
-```
-
-For example:
-
 ```bash
 uv run psolver run basic-cl-te \
   --target https://YOUR-LAB-ID.web-security-academy.net/
+
+# Include raw requests and responses in the output
+uv run psolver run basic-cl-te \
+  --target https://YOUR-LAB-ID.web-security-academy.net/ --verbose
+
+uv run psolver --version
+uv run python -m psolver list
 ```
 
-PSolver will display the solver configuration and report the result:
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Command succeeded or lab success marker detected |
+| `1` | Solver completed without detecting the success marker |
+| `2` | Invalid arguments/target or connection error |
+| `130` | Interrupted with Ctrl+C during a solver run |
 
-```text
-╭──────────────────────────────── Configuration ───────────────────────────╮
-│ Solver   basic-cl-te                                                      │
-│ Target   https://YOUR-LAB-ID.web-security-academy.net/                    │
-╰───────────────────────────────────────────────────────────────────────────╯
+TLS certificates are verified using Python's default trust configuration.
+The transport uses a 10-second socket timeout and reads until the peer closes
+the connection or a receive operation times out. A partial response may therefore
+be returned; this is a raw transport, not a general-purpose HTTP response parser.
 
-╭────────────────────────────────── Success ────────────────────────────────╮
-│                                                                           │
-│   ✓ LAB SOLVED                                                            │
-│                                                                           │
-│   basic-cl-te completed successfully.                                     │
-│                                                                           │
-╰───────────────────────────────────────────────────────────────────────────╯
-```
+## Available solvers
 
----
+| Solver | Lab |
+| --- | --- |
+| `basic-cl-te` | [HTTP request smuggling, basic CL.TE vulnerability](https://portswigger.net/web-security/request-smuggling/lab-basic-cl-te) |
 
-## Available Solvers
-
-Currently available:
-
-| Solver        | Description                                        |
-| ------------- | -------------------------------------------------- |
-| `basic-cl-te` | HTTP request smuggling — basic CL.TE vulnerability |
-
-More solvers will be added as the project develops.
-
----
-
-## Project Structure
-
-```text
-psolver/
-├── pyproject.toml
-├── README.md
-├── src/
-│   └── psolver/
-│       ├── __init__.py
-│       ├── cli.py
-│       ├── http.py
-│       └── labs/
-│           ├── __init__.py
-│           └── http_smuggling/
-│               └── basic_cl_te.py
-├── tests/
-└── uv.lock
-```
-
-### Main components
-
-#### `cli.py`
-
-Provides the command-line interface:
-
-```text
-psolver list
-psolver run <solver> --target <URL>
-```
-
-#### `http.py`
-
-Contains the low-level HTTP/TLS communication used by solvers.
-
-#### `labs/`
-
-Contains individual cybersecurity lab solvers organized by vulnerability category.
-
-For example:
-
-```text
-labs/
-└── http_smuggling/
-    └── basic_cl_te.py
-```
-
----
-
-## Current Solver
-
-### HTTP Request Smuggling — Basic CL.TE
-
-Solver:
-
-```text
-basic-cl-te
-```
-
-This solver reproduces the basic **CL.TE HTTP request smuggling** technique.
-
-The lab contains a front-end and back-end server that disagree about how to determine the request body length:
-
-- Front-end uses `Content-Length`
-- Back-end uses `Transfer-Encoding: chunked`
-
-The solver sends specially crafted requests over the same TCP/TLS connection to demonstrate the request desynchronization.
-
-The implementation is based on the corresponding PortSwigger Web Security Academy lab.
-
----
+The CL.TE solver sends two deliberately framed requests over one TLS connection.
+It reports success only when the response contains PortSwigger's
+`widgetcontainer-lab-status is-solved` marker. An HTTP 200 response alone is not
+considered success. Requests target `/`; use the lab's HTTPS base URL.
 
 ## Development
 
-Install dependencies:
-
 ```bash
-uv sync
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+uv build
 ```
 
-Run the CLI locally:
-
-```bash
-uv run psolver --help
-```
-
-List solvers:
-
-```bash
-uv run psolver list
-```
-
-Run a solver:
-
-```bash
-uv run psolver run basic-cl-te \
-  --target https://YOUR-LAB-ID.web-security-academy.net/
-```
-
----
-
-## Adding a New Solver
-
-Solvers are organized by vulnerability category.
-
-For example:
+Tests run offline using mocked connections. GitHub Actions runs lint, formatting,
+tests, package builds, and an installed-wheel smoke test on Python 3.14.
 
 ```text
-src/psolver/labs/
-└── http_smuggling/
-    ├── basic_cl_te.py
-    ├── basic_te_cl.py
-    └── ...
+src/psolver/
+├── __init__.py
+├── __main__.py          # python -m psolver
+├── cli.py              # CLI, output, and explicit solver registry
+├── http.py             # Raw HTTPS connection and response container
+└── labs/
+    └── http_smuggling/
+        └── basic_cl_te.py
+tests/                  # Offline CLI, transport, and solver tests
+.github/                # CI, dependency updates, and contribution templates
 ```
 
-A solver should generally expose a class with a `run()` method that returns:
-
-```python
-True
-```
-
-when the lab is successfully solved, and:
-
-```python
-False
-```
-
-when the success condition is not detected.
-
-The solver is then registered in:
-
-```text
-src/psolver/cli.py
-```
-
-For example:
-
-```python
-SOLVERS = {
-    "basic-cl-te": BasicCLTESolver,
-}
-```
-
----
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and adding solvers.
+Report reproducible problems through [GitHub Issues](https://github.com/Yamastio/psolver/issues).
 
 ## Roadmap
 
-- [x] CLI foundation
-- [x] Solver registry
-- [x] Rich terminal output
-- [x] Raw HTTP/TLS communication
-- [x] Basic CL.TE solver
-- [ ] Verbose/debug mode
-- [ ] More HTTP request smuggling solvers
-- [ ] Additional PortSwigger Web Security Academy labs
-- [ ] Automated solver metadata
-- [ ] Test coverage
-- [ ] Better error handling
-- [ ] Solver documentation
+- Additional Web Security Academy lab solvers
+- Solver metadata alongside implementations
+- Configurable transport timeouts and response limits
 
----
+## License
 
-## Disclaimer
+Licensed under the [MIT License](LICENSE).
 
-PSolver is developed for educational and authorized security testing purposes.
-
-Do not use this project against systems that you do not own or do not have explicit permission to test.
-
-The author is not responsible for misuse of this software.
+Copyright (c) 2026 Yamastio.

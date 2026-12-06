@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from psolver!")
+"""PSolver: reproducible cybersecurity lab solutions."""
